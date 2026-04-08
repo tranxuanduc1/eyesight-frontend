@@ -86,21 +86,21 @@ export async function getChatById(id: number): Promise<Chat> {
 }
 
 export async function createChat(data: CreateChatRequest): Promise<Chat> {
-    return fetchWithAuth<Chat>('/chats', {
+    return fetchWithAuth<Chat>('/chats/', {
         method: 'POST',
         body: JSON.stringify(data),
     });
 }
 
 export async function updateChat(id: number, data: UpdateChatRequest): Promise<Chat> {
-    return fetchWithAuth<Chat>(`/chats/${id}`, {
+    return fetchWithAuth<Chat>(`/chats/${id}/`, {
         method: 'PUT',
         body: JSON.stringify(data),
     });
 }
 
 export async function deleteChat(id: number): Promise<Chat> {
-    return fetchWithAuth<Chat>(`/chats/${id}`, {
+    return fetchWithAuth<Chat>(`/chats/${id}/`, {
         method: 'DELETE',
     });
 }

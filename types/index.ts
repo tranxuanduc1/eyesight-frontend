@@ -81,16 +81,18 @@ export interface CreateMessageRequest {
 
 // SSE / Chatbot streaming types
 export interface DrResult {
-  prediction: number;
+  prediction: number; // grade 0–4
   label: string;
   route: string;
-  raw_outputs: unknown;
+  raw_outputs:
+    | { p_m1_high: number; p_m2_one: number }
+    | { p_m1_high: number; p_ge3: number; p_ge4: number };
 }
 
 export interface OcularResult {
-  prediction: number;
+  prediction: string; // comma-separated disease codes, e.g. "D,G"
   label: string;
-  raw_outputs: unknown;
+  raw_outputs: { N: number; D: number; G: number; C: number; A: number; H: number; M: number; O: number };
 }
 
 export type ChatbotSSEEvent =
