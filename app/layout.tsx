@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "Eyesight - AI Medical Assistant",
   description: "Your AI-powered assistant for eye health and vision care",
   keywords: ["eye health", "vision care", "AI assistant", "medical chat"],
+  icons: {
+    icon: "/logo_eyesight.png",
+  },
 };
 
 export default function RootLayout({
