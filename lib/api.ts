@@ -13,7 +13,7 @@ import type {
     ChatbotSSEEvent,
 } from '@/types';
 
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3001';
 
 // Helper function for making authenticated requests
 async function fetchWithAuth<T>(
