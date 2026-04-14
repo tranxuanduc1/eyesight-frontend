@@ -255,10 +255,8 @@ export default function ChatPage() {
         } catch (error) {
             console.error('Streaming error:', error);
         } finally {
-            setIsStreaming(false);
-            setStreamingContent('');
-
-            // Reload messages from backend to get real persisted state
+            // Reload messages from backend BEFORE clearing streaming state so
+            // there is no gap where the assistant message disappears.
             try {
                 const chatMessages = await getMessagesByChatId(chatId);
                 const processed = chatMessages.map((msg) => ({
@@ -270,7 +268,9 @@ export default function ChatPage() {
                 console.error('Failed to reload messages:', error);
             }
 
-            // Clear streaming results only after persisted messages are visible
+            // Clear streaming state only after persisted messages are visible
+            setIsStreaming(false);
+            setStreamingContent('');
             setStreamingResults({});
 
             // Revoke blob URLs created for optimistic attachment previews
