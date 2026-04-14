@@ -2,9 +2,10 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { getToken, setToken, removeToken, getUser, setUser as setStoredUser } from '@/lib/auth';
-import { login as apiLogin, register as apiRegister, getCurrentUser } from '@/lib/api';
-import type { User, LoginRequest, RegisterRequest } from '@/types';
+import { getToken, setToken, removeToken, getUser, setUser as setStoredUser, setRoleCookie } from '@/lib/auth';
+import { login as apiLogin, register as apiRegister, getCurrentUser } from '@/lib/services/auth.service';
+import type { User } from '@/types/user.types';
+import type { LoginRequest, RegisterRequest } from '@/types/api.types';
 
 interface AuthContextType {
     user: User | null;
@@ -30,7 +31,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 try {
                     const userData = await getCurrentUser();
                     setUser(userData);
-                    setStoredUser({ id: userData.id, email: userData.email, name: userData.name });
+                    setStoredUser({ id: userData.id, email: userData.email, name: userData.name, role: userData.role });
+                    setRoleCookie(userData.role ?? 'USER');
                 } catch {
                     // Token is invalid, clear it
                     removeToken();
@@ -49,7 +51,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Fetch user data after login
         const userData = await getCurrentUser();
         setUser(userData);
-        setStoredUser({ id: userData.id, email: userData.email, name: userData.name });
+        setStoredUser({ id: userData.id, email: userData.email, name: userData.name, role: userData.role });
+        setRoleCookie(userData.role ?? 'USER');
 
         router.push('/chat');
     }, [router]);
@@ -63,7 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const userData = await getCurrentUser();
         setUser(userData);
-        setStoredUser({ id: userData.id, email: userData.email, name: userData.name });
+        setStoredUser({ id: userData.id, email: userData.email, name: userData.name, role: userData.role });
+        setRoleCookie(userData.role ?? 'USER');
 
         router.push('/chat');
     }, [router]);

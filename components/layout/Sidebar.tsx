@@ -10,7 +10,7 @@ import {
     XMarkIcon,
     ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
-import type { Chat } from '@/types';
+import type { Chat } from '@/types/chat.types';
 
 interface SidebarProps {
     chats: Chat[];

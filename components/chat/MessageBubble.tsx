@@ -1,7 +1,8 @@
 'use client';
 
-import type { Message, Attachment, DrResult, OcularResult } from '@/types';
-import AnalysisResultCard from './AnalysisResultCard';
+import type { Message, Attachment } from '@/types/chat.types';
+import type { DrResult, OcularResult } from '@/types/sse.types';
+import AnalysisResultCard from '@/components/analysis/AnalysisResultCard';
 
 interface MessageBubbleProps {
     message: Message;

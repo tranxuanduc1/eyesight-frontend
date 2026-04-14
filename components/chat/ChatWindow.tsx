@@ -1,9 +1,10 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import type { Message, DrResult, OcularResult } from '@/types';
+import type { Message } from '@/types/chat.types';
+import type { DrResult, OcularResult } from '@/types/sse.types';
 import MessageBubble from './MessageBubble';
-import AnalysisResultCard from './AnalysisResultCard';
+import AnalysisResultCard from '@/components/analysis/AnalysisResultCard';
 
 interface ChatWindowProps {
     messages: Message[];

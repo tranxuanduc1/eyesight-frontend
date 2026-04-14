@@ -3,19 +3,22 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
-import ChatWindow from '@/components/ChatWindow';
-import ChatInput from '@/components/ChatInput';
+import Sidebar from '@/components/layout/Sidebar';
+import Header from '@/components/layout/Header';
+import ChatWindow from '@/components/chat/ChatWindow';
+import ChatInput from '@/components/chat/ChatInput';
 import {
     getChatsByUserId,
     createChat,
     updateChat,
     deleteChat,
+} from '@/lib/services/chat.service';
+import {
     getMessagesByChatId,
     streamChatbotMessage,
-} from '@/lib/api';
-import type { Chat, Message, Attachment, DrResult, OcularResult } from '@/types';
+} from '@/lib/services/message.service';
+import type { Chat, Message, Attachment } from '@/types/chat.types';
+import type { DrResult, OcularResult } from '@/types/sse.types';
 
 interface PatientData {
     age?: string;

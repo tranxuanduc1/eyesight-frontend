@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { DrResult, OcularResult } from '@/types';
+import type { DrResult, OcularResult } from '@/types/sse.types';
 
 interface AnalysisResultCardProps {
     dr?: DrResult;
