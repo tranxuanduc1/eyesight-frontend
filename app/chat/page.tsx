@@ -27,6 +27,12 @@ interface PatientData {
     fundusLeft?: File | null;
 }
 
+function parseFriendlyError(raw: string): string {
+    if (/cannot decode image|unrecognized format/i.test(raw))
+        return 'The uploaded image could not be processed. Please upload a valid PNG, JPG, or JPEG file.';
+    return 'Something went wrong while processing your message. Please try again.';
+}
+
 export default function ChatPage() {
     const { user, isLoading: authLoading, isAuthenticated, logout } = useAuth();
     const router = useRouter();
@@ -42,6 +48,7 @@ export default function ChatPage() {
     const [isStreaming, setIsStreaming] = useState(false);
     const [streamingContent, setStreamingContent] = useState('');
     const [streamingResults, setStreamingResults] = useState<{ dr?: DrResult; ocular?: OcularResult }>({});
+    const [streamingError, setStreamingError] = useState<string | null>(null);
 
     // UI state
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -155,6 +162,8 @@ export default function ChatPage() {
     const handleSendMessage = useCallback(async (content: string, patientData: PatientData) => {
         if (!content.trim() || isStreaming) return;
 
+        setStreamingError(null);
+
         let chatId = selectedChatId;
 
         // Auto-create chat if none selected
@@ -249,11 +258,13 @@ export default function ChatPage() {
                         setStreamingContent((prev) => prev + event.delta);
                     } else if (event.type === 'error') {
                         console.error('SSE error:', event.message);
+                        setStreamingError(parseFriendlyError(event.message ?? ''));
                     }
                 }
             );
         } catch (error) {
             console.error('Streaming error:', error);
+            setStreamingError(parseFriendlyError(error instanceof Error ? error.message : ''));
         } finally {
             // Reload messages from backend BEFORE clearing streaming state so
             // there is no gap where the assistant message disappears.
@@ -335,6 +346,7 @@ export default function ChatPage() {
                             onSendMessage={handleSendMessage}
                             isLoading={isStreaming}
                             placeholder="Ask about eye health, upload fundus images for analysis..."
+                            serverError={streamingError}
                         />
                     </>
                 ) : (

@@ -10,4 +10,5 @@ export interface User {
     role?: Role;
     createdAt: string;
     updatedAt: string;
+    chats?: { id: number; userId: number; title?: string; createdAt: string; updatedAt: string }[];
 }

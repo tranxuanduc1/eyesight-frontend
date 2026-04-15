@@ -2,7 +2,18 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { PaperAirplaneIcon, PaperClipIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { PaperAirplaneIcon, PaperClipIcon, XMarkIcon, InformationCircleIcon } from '@heroicons/react/24/solid';
+
+const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg'];
+const ALLOWED_EXTS = ['.png', '.jpg', '.jpeg'];
+
+function validateFile(file: File): string | null {
+    const ext = '.' + (file.name.split('.').pop()?.toLowerCase() ?? '');
+    if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXTS.includes(ext)) {
+        return `".${file.name.split('.').pop()}" is not supported. Please use PNG, JPG, or JPEG only.`;
+    }
+    return null;
+}
 
 interface PatientData {
     age?: string;
@@ -16,6 +27,7 @@ interface ChatInputProps {
     isLoading?: boolean;
     disabled?: boolean;
     placeholder?: string;
+    serverError?: string | null;
 }
 
 function FundusUploadButton({
@@ -23,14 +35,17 @@ function FundusUploadButton({
     file,
     onFileChange,
     onRemove,
+    onError,
 }: {
     label: string;
     file: File | null;
     onFileChange: (f: File | null) => void;
     onRemove: () => void;
+    onError: (msg: string) => void;
 }) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [preview, setPreview] = useState<string | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
 
     useEffect(() => {
         if (file) {
@@ -41,6 +56,13 @@ function FundusUploadButton({
             setPreview(null);
         }
     }, [file]);
+
+    const handleFile = (f: File | null | undefined) => {
+        if (!f) return;
+        const err = validateFile(f);
+        if (err) { onError(err); return; }
+        onFileChange(f);
+    };
 
     return (
         <div>
@@ -62,18 +84,29 @@ function FundusUploadButton({
                 <button
                     type="button"
                     onClick={() => inputRef.current?.click()}
-                    className="w-full h-20 rounded-lg border border-dashed border-zinc-600 flex flex-col items-center justify-center gap-1 text-zinc-500 hover:border-zinc-400 hover:text-zinc-300 transition-colors"
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDragging(false);
+                        handleFile(e.dataTransfer.files[0]);
+                    }}
+                    className={`w-full h-20 rounded-lg border border-dashed flex flex-col items-center justify-center gap-1 transition-colors ${
+                        isDragging
+                            ? 'border-rose-400 bg-rose-50 text-rose-500'
+                            : 'border-zinc-600 text-zinc-500 hover:border-zinc-400 hover:text-zinc-300'
+                    }`}
                 >
                     <PaperClipIcon className="w-4 h-4" />
-                    <span className="text-xs">Upload image</span>
+                    <span className="text-xs">{isDragging ? 'Drop image here' : 'Upload or drag image'}</span>
                 </button>
             )}
             <input
                 ref={inputRef}
                 type="file"
-                accept="image/*"
+                accept=".png,.jpg,.jpeg"
                 className="hidden"
-                onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
+                onChange={(e) => handleFile(e.target.files?.[0])}
             />
         </div>
     );
@@ -84,6 +117,7 @@ export default function ChatInput({
     isLoading = false,
     disabled = false,
     placeholder = 'Ask about eye health...',
+    serverError = null,
 }: ChatInputProps) {
     const [message, setMessage] = useState('');
     const [age, setAge] = useState('');
@@ -91,6 +125,7 @@ export default function ChatInput({
     const [fundusRight, setFundusRight] = useState<File | null>(null);
     const [fundusLeft, setFundusLeft] = useState<File | null>(null);
     const [showPopover, setShowPopover] = useState(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -101,6 +136,13 @@ export default function ChatInput({
             textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`;
         }
     }, [message]);
+
+    // Auto-dismiss upload error after 4 s
+    useEffect(() => {
+        if (!uploadError) return;
+        const t = setTimeout(() => setUploadError(null), 4000);
+        return () => clearTimeout(t);
+    }, [uploadError]);
 
     // Close popover on outside click
     useEffect(() => {
@@ -184,20 +226,36 @@ export default function ChatInput({
                             </div>
                         </div>
 
+                        {uploadError && (
+                            <div className="flex items-start gap-2 p-2.5 mb-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                                <InformationCircleIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                <span>{uploadError}</span>
+                            </div>
+                        )}
+
                         <div className="space-y-3">
                             <FundusUploadButton
                                 label="Right Eye Fundus"
                                 file={fundusRight}
                                 onFileChange={setFundusRight}
                                 onRemove={() => setFundusRight(null)}
+                                onError={setUploadError}
                             />
                             <FundusUploadButton
                                 label="Left Eye Fundus"
                                 file={fundusLeft}
                                 onFileChange={setFundusLeft}
                                 onRemove={() => setFundusLeft(null)}
+                                onError={setUploadError}
                             />
                         </div>
+                    </div>
+                )}
+
+                {serverError && (
+                    <div className="flex items-start gap-2 p-2.5 mb-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+                        <InformationCircleIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <span>{serverError}</span>
                     </div>
                 )}
 

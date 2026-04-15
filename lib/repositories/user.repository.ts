@@ -8,3 +8,13 @@ export async function getCurrentUser(): Promise<User> {
 export async function getUserById(id: number): Promise<User> {
     return fetchWithAuth<User>(`/users/${id}`);
 }
+
+export async function getAllUsers(): Promise<User[]> {
+    return fetchWithAuth<User[]>('/users/');
+}
+
+export async function deleteUser(id: number): Promise<void> {
+    return fetchWithAuth<void>(`/users/${id}/`, {
+        method: 'DELETE',
+    });
+}
