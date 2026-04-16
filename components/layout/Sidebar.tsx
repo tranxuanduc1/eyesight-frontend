@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
     PencilSquareIcon,
     TrashIcon,
@@ -9,6 +10,7 @@ import {
     CheckIcon,
     XMarkIcon,
     ArrowRightOnRectangleIcon,
+    UserCircleIcon,
 } from '@heroicons/react/24/outline';
 import type { Chat } from '@/types/chat.types';
 
@@ -201,7 +203,14 @@ export default function Sidebar({
                 </div>
 
                 {/* Footer */}
-                <div className="p-2 border-t border-zinc-800">
+                <div className="p-2 border-t border-zinc-800 flex flex-col gap-0.5">
+                    <Link
+                        href="/profile"
+                        className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors text-sm"
+                    >
+                        <UserCircleIcon className="w-4 h-4 flex-shrink-0" />
+                        Profile
+                    </Link>
                     <button
                         onClick={onLogout}
                         className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors text-sm"

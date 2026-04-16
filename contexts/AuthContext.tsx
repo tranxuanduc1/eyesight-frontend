@@ -14,6 +14,7 @@ interface AuthContextType {
     login: (data: LoginRequest) => Promise<void>;
     register: (data: RegisterRequest) => Promise<void>;
     logout: () => void;
+    refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -78,6 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/login');
     }, [router]);
 
+    const refreshUser = useCallback(async () => {
+        const userData = await getCurrentUser();
+        setUser(userData);
+        setStoredUser({ id: userData.id, email: userData.email, name: userData.name, role: userData.role });
+        setRoleCookie(userData.role ?? 'USER');
+    }, []);
+
     return (
         <AuthContext.Provider
             value={{
@@ -87,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 login,
                 register,
                 logout,
+                refreshUser,
             }}
         >
             {children}

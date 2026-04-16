@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import ChatHistoryTable from '@/components/admin/ChatHistoryTable';
 import Modal from '@/components/ui/Modal';
-import { getAllUsers } from '@/lib/repositories/user.repository';
-import { deleteChat } from '@/lib/repositories/chat.repository';
+import { getChats, deleteChat } from '@/lib/repositories/chat.repository';
 import type { Chat } from '@/types/chat.types';
 
 export default function AdminChatsPage() {
@@ -17,13 +16,8 @@ export default function AdminChatsPage() {
     });
 
     useEffect(() => {
-        getAllUsers()
-            .then((users) => {
-                const allChats = users.flatMap((user) =>
-                    (user.chats ?? []).map((chat) => ({ ...chat, user }))
-                );
-                setChats(allChats);
-            })
+        getChats()
+            .then(setChats)
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false));
     }, []);

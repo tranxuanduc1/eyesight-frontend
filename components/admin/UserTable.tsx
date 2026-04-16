@@ -3,10 +3,11 @@ import type { User } from '@/types/user.types';
 
 interface UserTableProps {
     users: User[];
+    onEdit: (user: User) => void;
     onDelete: (id: number) => void;
 }
 
-export default function UserTable({ users, onDelete }: UserTableProps) {
+export default function UserTable({ users, onEdit, onDelete }: UserTableProps) {
     return (
         <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
@@ -47,6 +48,15 @@ export default function UserTable({ users, onDelete }: UserTableProps) {
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center gap-1">
+                                        <button
+                                            onClick={() => onEdit(user)}
+                                            className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                                            title="Edit user"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                        </button>
                                         <Link
                                             href={`/admin/users/${user.id}/chats`}
                                             className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
