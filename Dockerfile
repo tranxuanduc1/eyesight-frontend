@@ -1,11 +1,12 @@
-FROM node:20
+FROM node:20-alpine
 
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
+RUN npm run build
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
+CMD ["npx", "next", "start", "-p", "3000", "-H", "0.0.0.0"]

@@ -105,21 +105,34 @@ Authorization: Bearer <access_token>
 
 All routes require `Authorization: Bearer <token>`.
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/users/me` | Authenticated user's profile |
-| GET | `/users` | All users (with chats) |
-| GET | `/users/:id` | User by ID (with chats) |
-| GET | `/users/email/:email` | User by email (with chats) |
-| POST | `/users` | Create a user |
-| PUT | `/users/:id` | Update a user |
-| DELETE | `/users/:id` | Delete a user |
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/users/me` | Any | Authenticated user's profile |
+| GET | `/users` | Any | All users (with chats) |
+| GET | `/users/:id` | Any | User by ID (with chats) |
+| GET | `/users/email/:email` | Any | User by email (with chats) |
+| GET | `/users/analytics` | ADMIN | User registration analytics |
+| POST | `/users` | Any | Create a user |
+| PATCH | `/users/:id` | Owner or ADMIN | Partially update a user |
+| DELETE | `/users/:id` | Owner or ADMIN | Delete a user |
 
-**Create / Update body**
+**Create body**
 ```json
 { "email": "user@example.com", "name": "Alice", "password": "secret" }
 ```
-All fields optional on update. Password is bcrypt-hashed automatically.
+
+**PATCH body** — all fields optional, password is bcrypt-hashed automatically:
+```json
+{ "email": "user@example.com", "name": "Alice", "password": "secret" }
+```
+
+**GET /users/analytics query params**
+
+| Param | Required | Description |
+|-------|----------|-------------|
+| `start` | Yes | Start date (YYYY-MM-DD) |
+| `end` | Yes | End date (YYYY-MM-DD) |
+| `interval` | Yes | `day`, `week`, or `month` |
 
 ---
 
@@ -127,16 +140,16 @@ All fields optional on update. Password is bcrypt-hashed automatically.
 
 All routes require `Authorization: Bearer <token>`.
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/chats` | Create a chat |
-| GET | `/chats` | All chats |
-| GET | `/chats/:id` | Chat by ID (with messages + attachments) |
-| GET | `/chats/user/:userId` | Chats for a user |
-| PUT | `/chats/:id` | Update chat title |
-| DELETE | `/chats/:id` | Delete a chat |
-| POST | `/chats/:id/messages` | Add a message to a chat |
-| GET | `/chats/:id/messages` | Messages in a chat (ascending by `createdAt`) |
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/chats` | Any | Create a chat |
+| GET | `/chats` | Any | All chats |
+| GET | `/chats/:id` | Any | Chat by ID (with messages + attachments) |
+| GET | `/chats/user/:userId` | Any | Chats for a user |
+| PUT | `/chats/:id` | Any | Update chat title |
+| DELETE | `/chats/:id` | Owner or ADMIN | Delete a chat |
+| POST | `/chats/:id/messages` | Any | Add a message to a chat |
+| GET | `/chats/:id/messages` | Any | Messages in a chat (ascending by `createdAt`) |
 
 **Create Chat body**
 ```json
@@ -372,23 +385,24 @@ while (true) {
 ## Data Models
 
 ### User
-| Field | Type |
-|-------|------|
-| `id` | number |
-| `email` | string (unique) |
-| `name` | string \| null |
-| `password` | string (bcrypt hash) |
-| `createdAt` | timestamp |
-| `updatedAt` | timestamp |
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | number | |
+| `email` | string (unique) | |
+| `name` | string \| null | |
+| `password` | string (bcrypt hash) | |
+| `role` | `USER` \| `ADMIN` | default `USER` |
+| `createdAt` | timestamp | |
+| `updatedAt` | timestamp | |
 
 ### Chat
-| Field | Type |
-|-------|------|
-| `id` | number |
-| `userId` | number |
-| `title` | string \| null |
-| `createdAt` | timestamp |
-| `updatedAt` | timestamp |
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | number | |
+| `userId` | number | cascade deletes on user delete |
+| `title` | string \| null | |
+| `createdAt` | timestamp | |
+| `updatedAt` | timestamp | |
 
 ### Message
 | Field | Type |
@@ -428,3 +442,141 @@ while (true) {
 ## CORS
 
 Allowed origins: `http://localhost:3000`, `http://0.0.0.0:3000`, `https://eyesight.app`, `https://admin.eyesight.app`. Credentials enabled.
+
+
+# Analytics API Guide
+
+Both analytics endpoints are **ADMIN-only** and require a valid JWT token belonging to a user with the `ADMIN` role.
+
+---
+
+## Authentication
+
+All requests must include:
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+If the token is missing, expired, or the user is not an ADMIN, the server returns `401 Unauthorized` or `403 Forbidden`.
+
+---
+
+## Common Query Parameters
+
+Both endpoints share the same query parameters:
+
+| Parameter  | Type   | Required | Description |
+|------------|--------|----------|-------------|
+| `start`    | string | Yes      | Start date in `YYYY-MM-DD` format (inclusive) |
+| `end`      | string | Yes      | End date in `YYYY-MM-DD` format (inclusive) |
+| `interval` | string | Yes      | Grouping interval: `day`, `week`, or `month` |
+
+**Validation rules:**
+- All three parameters are required. Missing any returns `400 Bad Request`.
+- `interval` must be exactly `day`, `week`, or `month`. Any other value returns `400 Bad Request`.
+- `start` and `end` must be parseable as valid dates. Invalid dates return `400 Bad Request`.
+
+---
+
+## Common Response Shape
+
+Both endpoints return the same structure:
+
+```ts
+{
+  labels: string[];   // array of time bucket labels
+  data: number[];     // count per bucket, aligned with labels
+  total: number;      // sum of all counts across the range
+}
+```
+
+**Label format by interval:**
+- `day` → `"YYYY-MM-DD"` (e.g. `"2026-03-15"`)
+- `week` → `"YYYY-MM-DD"` (Monday of that week, e.g. `"2026-03-09"`)
+- `month` → `"YYYY-MM"` (e.g. `"2026-03"`)
+
+The `labels` and `data` arrays are always the same length. Every bucket in the range is represented — buckets with no activity get `0`.
+
+---
+
+## GET /messages/analytics
+
+Returns the number of messages created per time bucket within the date range.
+
+### Example request
+
+```
+GET /messages/analytics?start=2026-03-01&end=2026-03-31&interval=week
+Authorization: Bearer <jwt_token>
+```
+
+### Example response
+
+```json
+{
+  "labels": ["2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30"],
+  "data": [12, 45, 30, 60, 8],
+  "total": 155
+}
+```
+
+### What it counts
+
+Total messages created (both user and assistant messages) within the `[start, end]` range.
+
+---
+
+## GET /users/analytics
+
+Returns the number of **distinct active users** per time bucket within the date range.
+
+### Example request
+
+```
+GET /users/analytics?start=2026-01-01&end=2026-03-31&interval=month
+Authorization: Bearer <jwt_token>
+```
+
+### Example response
+
+```json
+{
+  "labels": ["2026-01", "2026-02", "2026-03"],
+  "data": [18, 24, 31],
+  "total": 73
+}
+```
+
+### What it counts
+
+A user is counted as "active" in a bucket if they sent at least one message (i.e. a message with `is_belonging_to_user = true`) during that period. The same user is counted at most once per bucket, but can appear in multiple buckets.
+
+Note: `total` here is the sum of per-bucket distinct counts, **not** the total number of unique users across the whole range. A user active in three different months contributes 1 to each month's count and 3 to `total`.
+
+---
+
+## Error Responses
+
+| Status | Cause |
+|--------|-------|
+| `400 Bad Request` | Missing parameter, invalid interval, or unparseable date |
+| `401 Unauthorized` | Missing or invalid JWT |
+| `403 Forbidden` | Authenticated user does not have the `ADMIN` role |
+
+```json
+{
+  "statusCode": 400,
+  "message": "interval must be one of: day, week, month",
+  "error": "Bad Request"
+}
+```
+
+---
+
+## Usage Tips
+
+- Use `interval=day` for short ranges (up to ~90 days) and `interval=month` for longer dashboards.
+- The `week` interval aligns buckets to **Monday**. A week label like `"2026-03-09"` covers Mon 9 Mar through Sun 15 Mar.
+- `start` and `end` are both **inclusive**. Pass the same date for both to get a single-day view with `interval=day`.
+- The `total` field is a convenience sum — you can always compute it yourself from `data` if you need to combine ranges.
