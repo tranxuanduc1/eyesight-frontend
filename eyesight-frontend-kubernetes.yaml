@@ -17,6 +17,7 @@ spec:
       containers:
       - name: eyesight-frontend
         image: xuanduck/eyesight-frontend:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 3000
         env:
@@ -34,4 +35,4 @@ spec:
   ports:
   - port: 80
     targetPort: 3000
-  type: NodePort   # or LoadBalancer if using cloud
+  type: ClusterIP

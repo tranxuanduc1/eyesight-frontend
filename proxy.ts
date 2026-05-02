@@ -5,6 +5,9 @@ export function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     if (pathname.startsWith('/api/proxy')) {
+        if (pathname === '/api/proxy/chatbot/message') {
+            return NextResponse.next();
+        }
         const path = pathname.replace('/api/proxy', '');
         const target = `${process.env.API_BASE_URL}${path}${request.nextUrl.search}`;
         return NextResponse.rewrite(target);
