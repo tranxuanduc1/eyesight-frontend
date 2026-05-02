@@ -1,6 +1,6 @@
 import { getToken } from './auth';
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+export const API_BASE_URL = "/api/proxy";
 
 // Low-level authenticated fetch helper — used by repositories only
 export async function fetchWithAuth<T>(

@@ -19,6 +19,9 @@ spec:
         image: xuanduck/eyesight-frontend:latest
         ports:
         - containerPort: 3000
+        env:
+        - name: API_BASE_URL
+          value: "http://eyesight-backend"
 
 ---
 apiVersion: v1
